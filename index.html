@@ -1,0 +1,2026 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>البحث عن الكنز | Treasure Hunt</title>
+  <meta name="theme-color" content="#09111f" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root{
+      --bg:#050914;
+      --bg-soft:#0c1324;
+      --card:#0d1628cc;
+      --card-solid:#0d1628;
+      --text:#eef4ff;
+      --muted:#9fb2d9;
+      --line:rgba(255,255,255,.09);
+      --primary:#00e1ff;
+      --secondary:#8b5cf6;
+      --success:#22c55e;
+      --warning:#f59e0b;
+      --danger:#ff5277;
+      --shadow:0 16px 40px rgba(0,0,0,.35);
+      --radius:24px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      font-family: Inter, "Segoe UI", Tahoma, Arial, sans-serif;
+      background:linear-gradient(180deg,#040812 0%, #07101a 48%, #050914 100%);
+      color:var(--text);
+      min-height:100vh;
+      overflow-x:hidden;
+    }
+    .app{
+      position:relative;
+      z-index:1;
+      width:min(1400px, calc(100% - 24px));
+      margin:16px auto 40px;
+    }
+    .hero{
+      position:relative;
+      overflow:hidden;
+      display:grid;
+      grid-template-columns:1.2fr .8fr;
+      gap:18px;
+      padding:22px;
+      border:1px solid var(--line);
+      border-radius:32px;
+      background:linear-gradient(180deg, rgba(9,16,30,.85), rgba(8,13,24,.78));
+      box-shadow:var(--shadow);
+      backdrop-filter: blur(16px);
+    }
+
+    @keyframes spin { to { transform:rotate(360deg)}}
+    .brand h1{
+      margin:0;
+      font-size:clamp(1.7rem, 3vw, 2.8rem);
+      line-height:1.1;
+      letter-spacing:.3px;
+    }
+    .brand p{
+      margin:10px 0 0;
+      color:var(--muted);
+      max-width:65ch;
+      line-height:1.7;
+    }
+    .hero-side{
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(170px, 1fr));
+      gap:12px;
+      align-self:stretch;
+    }
+    .kpi-chip{
+      position:relative;
+      border-radius:20px;
+      padding:14px 14px 12px;
+      background:rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.08);
+      overflow:hidden;
+    }
+    .kpi-chip::after{
+      content:"";
+      position:absolute;
+      inset:auto -15px -15px auto;
+      width:90px;height:90px;
+      background:radial-gradient(circle, rgba(255,255,255,.13), transparent 60%);
+      filter:blur(10px);
+    }
+    .kpi-label{font-size:.84rem;color:var(--muted)}
+    .kpi-value{margin-top:8px;font-size:1.35rem;font-weight:800}
+    .topbar{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;
+      margin:18px 0;
+      flex-wrap:wrap;
+    }
+    .pill-nav{
+      display:grid;
+      grid-template-columns:repeat(4, minmax(0,1fr));
+      gap:10px;
+      background:rgba(255,255,255,.03);
+      border:1px solid var(--line);
+      padding:8px;
+      border-radius:999px;
+      min-width:min(760px, 100%);
+    }
+    .nav-btn, .ghost-btn, .primary-btn, .danger-btn, .icon-btn{
+      border:none;cursor:pointer;
+      border-radius:16px;
+      transition:.22s ease;
+      font-weight:700;
+    }
+    .nav-btn{
+      background:transparent;color:var(--muted);padding:11px 16px;
+      min-height:46px;
+      white-space:nowrap;
+    }
+    .nav-btn.active{
+      color:var(--text);
+      background:linear-gradient(135deg, rgba(0,225,255,.18), rgba(139,92,246,.18));
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+    }
+    .toolbar{
+      display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+    }
+    .lang-switch, .sync-badge{
+      padding:10px 14px;
+      border-radius:999px;
+      background:rgba(255,255,255,.04);
+      border:1px solid var(--line);
+      color:var(--text);
+      font-weight:700;
+    }
+    .sync-badge{font-size:.9rem}
+    .pages{display:grid;gap:18px}
+    .page{display:none}
+    .page.active{display:grid;gap:18px}
+    .grid{
+      display:grid;
+      grid-template-columns:repeat(12, 1fr);
+      gap:18px;
+    }
+    .neon-card{
+      position:relative;
+      overflow:hidden;
+      background:transparent;
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:18px;
+      backdrop-filter: blur(14px);
+      isolation:isolate;
+    }
+    .neon-card::before{
+      content:"";
+      position:absolute;
+      inset:-85px;
+      background:conic-gradient(from 0deg,
+        transparent 0deg 32deg, rgba(0,225,255,.95) 44deg, transparent 56deg,
+        transparent 112deg, rgba(139,92,246,.92) 124deg, transparent 136deg,
+        transparent 192deg, rgba(34,197,94,.92) 204deg, transparent 216deg,
+        transparent 272deg, rgba(255,82,119,.92) 284deg, transparent 296deg,
+        transparent 360deg);
+      animation:spin 9s linear infinite;
+      opacity:.95;
+      pointer-events:none;
+      z-index:0;
+    }
+    .neon-card::after{
+      content:"";
+      position:absolute;
+      inset:1px;
+      border-radius:calc(var(--radius) - 1px);
+      background:linear-gradient(180deg, rgba(16,24,43,.96), rgba(9,15,28,.94));
+      z-index:0;
+      pointer-events:none;
+    }
+    .neon-card > *{
+      position:relative;
+      z-index:1;
+    }
+    .card-title{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      margin:0 0 14px;
+    }
+    .card-title h2, .card-title h3{
+      margin:0;font-size:1.1rem;
+    }
+    .card-sub{
+      color:var(--muted);
+      font-size:.93rem;
+      margin-top:6px;
+      line-height:1.6;
+    }
+    .col-8{grid-column:span 8}
+    .col-7{grid-column:span 7}
+    .col-6{grid-column:span 6}
+    .col-5{grid-column:span 5}
+    .col-4{grid-column:span 4}
+    .col-12{grid-column:span 12}
+    .form-grid{
+      display:grid;
+      grid-template-columns:repeat(12, 1fr);
+      gap:14px;
+    }
+    .field{grid-column:span 4}
+    .field-6{grid-column:span 6}
+    .field-8{grid-column:span 8}
+    .field-12{grid-column:span 12}
+    label{
+      display:block;
+      margin-bottom:7px;
+      font-size:.92rem;
+      color:#d9e4ff;
+      font-weight:700;
+    }
+    .hint{
+      margin-top:5px;
+      color:var(--muted);
+      font-size:.78rem;
+      line-height:1.4;
+    }
+    input, select, textarea{
+      width:100%;
+      padding:13px 14px;
+      border-radius:14px;
+      background:linear-gradient(180deg, #41516d, #34445d);
+      color:var(--text);
+      border:1px solid rgba(155,176,214,.28);
+      outline:none;
+      transition:.18s ease;
+      font:inherit;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+    }
+    select{
+      appearance:none;
+      -webkit-appearance:none;
+      background-image:
+        linear-gradient(45deg, transparent 50%, #8fdcff 50%),
+        linear-gradient(135deg, #8fdcff 50%, transparent 50%),
+        linear-gradient(180deg, #41516d, #34445d);
+      background-position:
+        calc(100% - 18px) calc(50% - 3px),
+        calc(100% - 12px) calc(50% - 3px),
+        0 0;
+      background-size:6px 6px, 6px 6px, 100% 100%;
+      background-repeat:no-repeat;
+      padding-inline-end:34px;
+    }
+    option{
+      background:#384962;
+      color:#eef4ff;
+    }
+    option:checked{
+      background:#506485;
+      color:#ffffff;
+    }
+    input:focus, select:focus, textarea:focus{
+      border-color:rgba(0,225,255,.48);
+      box-shadow:0 0 0 3px rgba(0,225,255,.09), 0 0 20px rgba(0,225,255,.08);
+      transform:translateY(-1px);
+    }
+    textarea{min-height:102px;resize:vertical}
+    .inline{
+      display:grid;
+      grid-template-columns:1fr 160px;
+      gap:10px;
+      align-items:end;
+    }
+    .triple{
+      display:grid;
+      grid-template-columns:1fr 150px 150px;
+      gap:10px;
+      align-items:end;
+    }
+    .quad{
+      display:grid;
+      grid-template-columns:1fr 140px 140px 140px;
+      gap:10px;
+      align-items:end;
+    }
+    .actions{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      margin-top:8px;
+    }
+    .primary-btn{
+      padding:12px 18px;
+      color:#07111b;
+      background:linear-gradient(135deg, #00e1ff, #5eead4);
+      box-shadow:0 10px 26px rgba(0,225,255,.18);
+    }
+    .primary-btn:hover{transform:translateY(-2px);filter:saturate(1.08)}
+    .ghost-btn{
+      padding:12px 18px;
+      color:var(--text);
+      background:rgba(255,255,255,.05);
+      border:1px solid rgba(255,255,255,.09);
+    }
+    .ghost-btn:hover, .danger-btn:hover, .icon-btn:hover{transform:translateY(-2px)}
+    .danger-btn{
+      padding:12px 18px;
+      color:#fff;
+      background:linear-gradient(135deg, rgba(255,82,119,.88), rgba(239,68,68,.78));
+      box-shadow:0 12px 26px rgba(255,82,119,.16);
+    }
+    .icon-btn{
+      padding:9px 12px;
+      color:var(--text);
+      background:rgba(255,255,255,.05);
+      border:1px solid rgba(255,255,255,.09);
+    }
+    .summary-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(170px,1fr));
+      gap:12px;
+    }
+    .mini{
+      background:rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.07);
+      border-radius:20px;
+      padding:14px;
+      min-height:110px;
+      position:relative;
+      overflow:hidden;
+    }
+    .mini::before{
+      content:"";
+      position:absolute;
+      inset:auto auto -35px -10px;
+      width:120px;height:120px;
+      background:radial-gradient(circle, rgba(0,225,255,.15), transparent 65%);
+      filter:blur(6px)
+    }
+    .mini::after, .kpi-chip::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      border-radius:inherit;
+      padding:1px;
+      background:linear-gradient(130deg, rgba(0,225,255,.55), rgba(139,92,246,.4), rgba(34,197,94,.32), rgba(255,82,119,.28));
+      -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite:xor;
+      mask-composite:exclude;
+      opacity:.75;
+      pointer-events:none;
+    }
+    .mini-label{font-size:.82rem;color:var(--muted)}
+    .mini-value{margin-top:12px;font-size:1.35rem;font-weight:900}
+    .table-wrap{
+      overflow:auto;
+      border-radius:20px;
+      border:1px solid rgba(255,255,255,.08);
+      background:rgba(255,255,255,.025);
+    }
+    table{
+      width:100%;
+      border-collapse:collapse;
+      min-width:980px;
+    }
+    th, td{
+      padding:12px 12px;
+      border-bottom:1px solid rgba(255,255,255,.06);
+      text-align:start;
+      font-size:.94rem;
+      vertical-align:top;
+    }
+    th{
+      background:rgba(255,255,255,.04);
+      color:#dbe7ff;
+      position:sticky; top:0;
+      z-index:1;
+    }
+    tr:hover td{background:rgba(255,255,255,.03)}
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding:7px 10px;
+      border-radius:999px;
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.08);
+      font-size:.82rem;
+      color:#e9f3ff;
+    }
+    .status-dot{
+      width:8px;height:8px;border-radius:50%;
+      background:var(--success);
+      box-shadow:0 0 10px var(--success);
+      display:inline-block;
+    }
+    .muted{color:var(--muted)}
+    .bold{font-weight:800}
+    .accent{color:#88f5ff}
+    .success{color:#8ff8ab}
+    .danger{color:#ff8fa5}
+    .section-note{
+      padding:12px 14px;
+      border-radius:16px;
+      background:rgba(0,225,255,.07);
+      border:1px solid rgba(0,225,255,.16);
+      color:#dffaff;
+      line-height:1.65;
+      font-size:.9rem;
+    }
+    .empty{
+      padding:24px;
+      border-radius:18px;
+      border:1px dashed rgba(255,255,255,.14);
+      text-align:center;
+      color:var(--muted);
+    }
+    canvas{
+      width:100%!important;
+      max-height:320px!important;
+      border-radius:18px;
+      background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.015));
+      padding:10px;
+    }
+    .footer-note{
+      text-align:center;
+      color:var(--muted);
+      font-size:.88rem;
+      margin-top:6px;
+      line-height:1.7;
+    }
+    .small{font-size:.82rem}
+    .right-actions{
+      display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;
+    }
+    .search-row{
+      display:grid;
+      grid-template-columns:1fr auto auto;
+      gap:10px;
+      align-items:center;
+      margin-bottom:12px;
+    }
+    @media (max-width:1100px){
+      .hero{grid-template-columns:1fr}
+      .col-8,.col-7,.col-6,.col-5,.col-4{grid-column:span 12}
+      .field,.field-6,.field-8{grid-column:span 12}
+      .triple,.quad,.inline{grid-template-columns:1fr}
+      table{min-width:860px}
+    }
+    @media (max-width:680px){
+      .app{width:min(100% - 12px, 1400px); margin:10px auto 24px}
+      .hero{padding:14px;border-radius:24px}
+      .neon-card{padding:14px;border-radius:20px}
+      .summary-grid,.hero-side{grid-template-columns:1fr}
+      .pill-nav{width:100%;border-radius:20px;grid-template-columns:repeat(2, minmax(0,1fr));min-width:0}
+      .nav-btn{width:100%;padding:12px 10px;font-size:.92rem;white-space:normal}
+      .topbar{align-items:stretch}
+      .toolbar{width:100%;justify-content:space-between}
+      .search-row{grid-template-columns:1fr}
+      .kpi-value,.mini-value{font-size:1.15rem}
+      canvas{max-height:280px!important}
+      table{min-width:720px}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="hero neon-card">
+      <div class="brand">
+        <div class="pill"><span class="status-dot"></span> <span data-i18n="liveSync">مزامنة مباشرة عبر Firebase</span></div>
+        <h1 data-i18n="projectTitle">البحث عن الكنز</h1>
+        <p data-i18n="heroText">
+          سيستم تسعير متكامل لإدخال القطع، احتساب التكلفة الهابطة، توزيع المصاريف المشتركة، تحديد سعر البيع حسب هامش الربح، مع لوحة ملخص ورسوم بيانية وتخزين ومزامنة بين الأجهزة.
+        </p>
+      </div>
+      <div class="hero-side">
+        <div class="kpi-chip">
+          <div class="kpi-label" data-i18n="totalItemsPieces">إجمالي عدد القطع</div>
+          <div class="kpi-value" id="heroQty">0</div>
+        </div>
+        <div class="kpi-chip">
+          <div class="kpi-label" data-i18n="landedTotal">إجمالي التكلفة الهابطة</div>
+          <div class="kpi-value" id="heroBase">0.00</div>
+        </div>
+        <div class="kpi-chip">
+          <div class="kpi-label" data-i18n="afterShared">بعد المصاريف المشتركة</div>
+          <div class="kpi-value" id="heroAfterShared">0.00</div>
+        </div>
+        <div class="kpi-chip">
+          <div class="kpi-label" data-i18n="projectedRevenue">المبيعات المتوقعة</div>
+          <div class="kpi-value" id="heroRevenue">0.00</div>
+        </div>
+        <div class="kpi-chip">
+          <div class="kpi-label" data-i18n="totalProfit">إجمالي الربح</div>
+          <div class="kpi-value" id="heroProfit">0.00</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="topbar">
+      <div class="pill-nav">
+        <button class="nav-btn active" data-page="itemsPage" data-i18n="pageItems">إدخال القطع</button>
+        <button class="nav-btn" data-page="sharedPage" data-i18n="pageShared">المصاريف المشتركة</button>
+        <button class="nav-btn" data-page="pricingPage" data-i18n="pagePricing">التسعير والربح</button>
+        <button class="nav-btn" data-page="dashboardPage" data-i18n="pageDashboard">لوحة الملخص</button>
+      </div>
+      <div class="toolbar">
+        <div class="sync-badge" id="syncBadge">Firebase: --</div>
+        <button class="lang-switch" id="langToggle">English</button>
+      </div>
+    </div>
+
+    <div class="pages">
+      <section class="page active" id="itemsPage">
+        <div class="grid">
+          <div class="col-7 neon-card">
+            <div class="card-title">
+              <div>
+                <h2 data-i18n="itemEntryTitle">إضافة أو تعديل قطعة</h2>
+                <div class="card-sub" data-i18n="itemEntrySub">أدخل البيانات لكل صنف مرة واحدة فقط، وحدد عدد القطع ليتم الاحتساب تلقائياً.</div>
+              </div>
+              <div class="pill"><span id="editModeBadge" data-i18n="newRecord">سجل جديد</span></div>
+            </div>
+
+            <form id="itemForm" class="form-grid">
+              <input type="hidden" id="editingId" />
+              <div class="field-6">
+                <label for="itemName" data-i18n="itemName">اسم / وصف القطعة</label>
+                <input id="itemName" data-i18n-placeholder="itemNamePh" placeholder="مثال: سماعة لاسلكية موديل X" />
+              </div>
+
+              <div class="field">
+                <label for="itemType" data-i18n="itemType">الصنف</label>
+                <select id="itemType"></select>
+                <div class="hint" data-i18n="itemTypeHint">تم تحديث قائمة الأصناف حسب التصنيف المرفق.</div>
+              </div>
+
+              <div class="field">
+                <label for="ageGroup" data-i18n="ageGroup">الفئة العمرية</label>
+                <select id="ageGroup"></select>
+                <div class="hint" data-i18n="ageGroupHint">اختر الفئة العمرية المناسبة للصنف.</div>
+              </div>
+
+              <div class="field">
+                <label for="quantity" data-i18n="quantity">عدد القطع</label>
+                <input id="quantity" type="number" min="1" step="1" value="1" />
+              </div>
+
+              <div class="field">
+                <label for="wholesalePrice" data-i18n="wholesalePrice">سعر الجملة للقطعة</label>
+                <input id="wholesalePrice" type="number" min="0" step="0.01" placeholder="0.00" />
+              </div>
+
+              <div class="field">
+                <label for="packaging" data-i18n="packaging">التغليف (إجمالي البند)</label>
+                <input id="packaging" type="number" min="0" step="0.01" placeholder="0.00" />
+              </div>
+
+              <div class="field-12">
+                <label data-i18n="shipInsurance">الشحن + التأمين</label>
+                <div class="quad">
+                  <input id="shippingValue" type="number" min="0" step="0.01" placeholder="0.00" />
+                  <select id="shippingType">
+                    <option value="fixed" data-i18n="fixedValue">رقم ثابت</option>
+                    <option value="percent" data-i18n="percentValue">نسبة %</option>
+                  </select>
+                  <select id="shippingMode">
+                    <option value="sea" data-i18n="seaShipping">شحن بحري</option>
+                    <option value="air" data-i18n="airShipping">شحن جوي</option>
+                  </select>
+                  <select id="shippingAppliesTo">
+                    <option value="line" data-i18n="onFullLine">على كامل البند</option>
+                    <option value="unit" data-i18n="perUnit">لكل قطعة</option>
+                  </select>
+                </div>
+                <div class="hint" data-i18n="shippingHint">إذا اخترت نسبة % فسيتم احتسابها من قيمة الجملة. وإذا اخترت "لكل قطعة" سيتم ضربها بعدد القطع.</div>
+              </div>
+
+              <div class="field-6">
+                <label data-i18n="customsFees">الرسوم الجمركية</label>
+                <div class="inline">
+                  <input id="customsPercent" type="number" min="0" step="0.01" placeholder="0.00" />
+                  <div class="pill">% </div>
+                </div>
+                <div class="hint" data-i18n="customsHint">يتم احتسابها كنسبة من قيمة الجملة للبند.</div>
+              </div>
+
+              <div class="field-6">
+                <label data-i18n="salesTax">ضريبة المبيعات</label>
+                <div class="inline">
+                  <input id="salesTaxPercent" type="number" min="0" step="0.01" placeholder="0.00" />
+                  <div class="pill">% </div>
+                </div>
+                <div class="hint" data-i18n="salesTaxHint">يتم احتسابها كنسبة من قيمة الجملة للبند.</div>
+              </div>
+
+              <div class="field-12">
+                <label for="itemNotes" data-i18n="notes">ملاحظات</label>
+                <textarea id="itemNotes" data-i18n-placeholder="notesPh" placeholder="مثال: لون أسود / موديل 2026 / مورد A"></textarea>
+              </div>
+            </form>
+
+            <div class="actions">
+              <button class="primary-btn" id="saveItemBtn" data-i18n="saveItem">حفظ القطعة</button>
+              <button class="ghost-btn" id="resetItemBtn" data-i18n="resetForm">تفريغ الحقول</button>
+              <button class="ghost-btn" id="duplicateLastBtn" data-i18n="duplicateLast">نسخ آخر قطعة</button>
+            </div>
+
+            <div class="section-note" style="margin-top:14px" data-i18n="landedNote">
+              التكلفة الهابطة هنا تشمل: قيمة الجملة + الشحن/التأمين + الرسوم الجمركية + ضريبة المبيعات + التغليف. بعد ذلك يتم توزيع المصاريف المشتركة على كل قطعة في الصفحة التالية.
+            </div>
+          </div>
+
+          <div class="col-5 neon-card">
+            <div class="card-title">
+              <div>
+                <h2 data-i18n="liveCalc">احتساب مباشر</h2>
+                <div class="card-sub" data-i18n="liveCalcSub">يتحدث مباشرة أثناء إدخال البيانات.</div>
+              </div>
+            </div>
+            <div class="summary-grid">
+              <div class="mini">
+                <div class="mini-label" data-i18n="wholesaleTotal">إجمالي الجملة</div>
+                <div class="mini-value" id="calcWholesale">0.00</div>
+              </div>
+              <div class="mini">
+                <div class="mini-label" data-i18n="shippingTotal">إجمالي الشحن والتأمين</div>
+                <div class="mini-value" id="calcShipping">0.00</div>
+              </div>
+              <div class="mini">
+                <div class="mini-label" data-i18n="customsTotal">إجمالي الرسوم</div>
+                <div class="mini-value" id="calcCustoms">0.00</div>
+              </div>
+              <div class="mini">
+                <div class="mini-label" data-i18n="salesTaxTotal">إجمالي الضريبة</div>
+                <div class="mini-value" id="calcTax">0.00</div>
+              </div>
+              <div class="mini">
+                <div class="mini-label" data-i18n="packagingTotal">إجمالي التغليف</div>
+                <div class="mini-value" id="calcPackaging">0.00</div>
+              </div>
+              <div class="mini">
+                <div class="mini-label" data-i18n="landedTotal">إجمالي التكلفة الهابطة</div>
+                <div class="mini-value accent" id="calcBaseTotal">0.00</div>
+              </div>
+              <div class="mini">
+                <div class="mini-label" data-i18n="landedPerUnit">التكلفة الهابطة للقطعة</div>
+                <div class="mini-value success" id="calcBasePerUnit">0.00</div>
+              </div>
+              <div class="mini">
+                <div class="mini-label" data-i18n="shippingMode">طريقة الشحن</div>
+                <div class="mini-value" id="calcShipModeLabel">—</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 neon-card">
+            <div class="card-title">
+              <div>
+                <h2 data-i18n="itemsList">القطع المدخلة</h2>
+                <div class="card-sub" data-i18n="itemsListSub">يمكن التعديل أو الحذف فقط بعد إدخال كلمة المرور: Azzz1990</div>
+              </div>
+              <div class="right-actions">
+                <button class="ghost-btn" id="exportJsonBtn" data-i18n="exportBackup">تصدير نسخة احتياطية</button>
+                <button class="danger-btn" id="clearProjectBtn" data-i18n="clearProject">حذف كل المشروع</button>
+              </div>
+            </div>
+
+            <div class="search-row">
+              <input id="searchInput" data-i18n-placeholder="searchPh" placeholder="ابحث بالاسم أو النوع أو الملاحظات" />
+              <div class="pill"><span data-i18n="records">السجلات</span>: <span id="recordsCount" class="bold">0</span></div>
+              <div class="pill"><span data-i18n="totalItemsPieces">إجمالي عدد القطع</span>: <span id="recordsQty" class="bold">0</span></div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="itemDesc">القطعة</th>
+                    <th data-i18n="itemType">الصنف</th>
+                    <th data-i18n="ageGroup">الفئة العمرية</th>
+                    <th data-i18n="quantity">العدد</th>
+                    <th data-i18n="shipMode">الشحن</th>
+                    <th data-i18n="landedPerUnit">تكلفة/قطعة</th>
+                    <th data-i18n="landedTotal">الإجمالي الهابط</th>
+                    <th data-i18n="actions">إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody id="itemsTableBody"></tbody>
+              </table>
+            </div>
+            <div class="empty" id="itemsEmpty" data-i18n="noItemsYet">لا توجد قطع محفوظة بعد.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="sharedPage">
+        <div class="grid">
+          <div class="col-7 neon-card">
+            <div class="card-title">
+              <div>
+                <h2 data-i18n="sharedCostsTitle">المصاريف المشتركة على إجمالي المشروع</h2>
+                <div class="card-sub" data-i18n="sharedCostsSub">هذه القيم تُحسب على مجموع الصفحة الأولى ثم يتم توزيعها على القطع.</div>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field-6">
+                <label data-i18n="baseFromItems">مجموع التكلفة الهابطة من القطع</label>
+                <input id="baseTotalReadonly" type="text" readonly />
+              </div>
+
+              <div class="field-6">
+                <label for="allocationMode" data-i18n="allocationMode">طريقة توزيع المصاريف</label>
+                <select id="allocationMode">
+                  <option value="qty" data-i18n="allocateByQty">حسب عدد القطع</option>
+                  <option value="value" data-i18n="allocateByValue">حسب قيمة القطعة</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="adsCost" data-i18n="adsCost">إعلانات</label>
+                <input id="adsCost" type="number" min="0" step="0.01" placeholder="0.00" />
+              </div>
+
+              <div class="field">
+                <label for="returnsPercent" data-i18n="returnsPercent">نسبة مرتجعات</label>
+                <input id="returnsPercent" type="number" min="0" step="0.01" placeholder="0.00" />
+                <div class="hint" data-i18n="returnsHint">يتم احتسابها كنسبة من مجموع الصفحة الأولى.</div>
+              </div>
+
+              <div class="field">
+                <label for="inspectionReportCost" data-i18n="inspectionReport">تقرير فحص</label>
+                <input id="inspectionReportCost" type="number" min="0" step="0.01" placeholder="0.00" />
+              </div>
+
+              <div class="field-12">
+                <label data-i18n="clearanceCost">التخليص الجمركي</label>
+                <div class="triple">
+                  <input id="clearanceValue" type="number" min="0" step="0.01" placeholder="0.00" />
+                  <select id="clearanceType">
+                    <option value="fixed" data-i18n="fixedValue">رقم ثابت</option>
+                    <option value="percent" data-i18n="percentValue">نسبة %</option>
+                  </select>
+                  <div class="pill">% / رقم</div>
+                </div>
+              </div>
+
+              <div class="field-6">
+                <label for="internalDeliveryCost" data-i18n="internalDelivery">توصيل داخلي</label>
+                <input id="internalDeliveryCost" type="number" min="0" step="0.01" placeholder="0.00" />
+              </div>
+
+              <div class="field-6">
+                <label for="otherExpensesCost" data-i18n="otherExpenses">مصاريف أخرى</label>
+                <input id="otherExpensesCost" type="number" min="0" step="0.01" placeholder="0.00" />
+              </div>
+
+              <div class="field-12">
+                <label for="otherExpensesComment" data-i18n="otherExpensesComment">تعليق المصاريف الأخرى</label>
+                <textarea id="otherExpensesComment" data-i18n-placeholder="otherExpensesCommentPh" placeholder="مثال: عمولة وسيط / تخزين / تحميل وتنزيل"></textarea>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button class="primary-btn" id="saveSharedBtn" data-i18n="saveShared">حفظ المصاريف المشتركة</button>
+              <button class="ghost-btn" id="recalcSharedBtn" data-i18n="recalc">إعادة الاحتساب</button>
+            </div>
+          </div>
+
+          <div class="col-5 neon-card">
+            <div class="card-title">
+              <div>
+                <h2 data-i18n="sharedSummary">ملخص التوزيع</h2>
+                <div class="card-sub" data-i18n="sharedSummarySub">قيمة المصاريف المشتركة وكيف أثرت على تكلفة القطعة.</div>
+              </div>
+            </div>
+
+            <div class="summary-grid">
+              <div class="mini">
+                <div class="mini-label" data-i18n="sharedTotal">إجمالي المصاريف المشتركة</div>
+                <div class="mini-value accent" id="sharedTotalBox">0.00</div>
+              </div>
+              <div class="mini">
+                <div class="mini-label" data-i18n="returnsValue">قيمة المرتجعات</div>
+                <div class="mini-value" id="returnsValueBox">0.00</div>
+              </div>
+              <div class="mini">
+                <div class="mini-label" data-i18n="clearanceValue">قيمة التخليص</div>
+                <div class="mini-value" id="clearanceValueBox">0.00</div>
+              </div>
+              <div class="mini">
+                <div class="mini-label" data-i18n="avgAddedPerUnit">متوسط الزيادة لكل قطعة</div>
+                <div class="mini-value success" id="avgSharedPerUnitBox">0.00</div>
+              </div>
+            </div>
+
+            <div class="section-note" style="margin-top:14px" data-i18n="sharedNote">
+              عند الحفظ، يتم توزيع المصاريف تلقائياً على القطع إما حسب عدد القطع أو حسب قيمة كل بند. تستطيع تغيير طريقة التوزيع بأي وقت وسيتم تحديث النتائج فوراً.
+            </div>
+          </div>
+
+          <div class="col-12 neon-card">
+            <div class="card-title">
+              <div>
+                <h2 data-i18n="afterSharedTable">بعد توزيع المصاريف المشتركة</h2>
+                <div class="card-sub" data-i18n="afterSharedTableSub">هذه الصفحة تُظهر كم أصبحت تكلفة كل قطعة بعد تحميلها نصيبها من المصاريف الإضافية.</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="itemDesc">القطعة</th>
+                    <th data-i18n="quantity">العدد</th>
+                    <th data-i18n="landedPerUnit">التكلفة الهابطة/قطعة</th>
+                    <th data-i18n="allocatedShared">المخصص من المشترك</th>
+                    <th data-i18n="costAfterShared">التكلفة بعد التوزيع/قطعة</th>
+                  </tr>
+                </thead>
+                <tbody id="sharedTableBody"></tbody>
+              </table>
+            </div>
+            <div class="empty" id="sharedEmpty" data-i18n="sharedEmpty">أضف قطعاً أولاً ليظهر التوزيع.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="pricingPage">
+        <div class="grid">
+          <div class="col-5 neon-card">
+            <div class="card-title">
+              <div>
+                <h2 data-i18n="profitTitle">هامش الربح وسعر البيع</h2>
+                <div class="card-sub" data-i18n="profitSub">أدخل نسبة الربح ليتم اقتراح سعر البيع لكل قطعة بناءً على التكلفة بعد التوزيع.</div>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field-6">
+                <label for="profitMargin" data-i18n="profitMargin">هامش الربح %</label>
+                <input id="profitMargin" type="number" min="0" step="0.01" placeholder="0.00" />
+              </div>
+              <div class="field-6">
+                <label for="roundingStep" data-i18n="roundingStep">التقريب</label>
+                <select id="roundingStep">
+                  <option value="0" data-i18n="noRounding">بدون تقريب</option>
+                  <option value="0.01">0.01</option>
+                  <option value="0.05">0.05</option>
+                  <option value="0.1">0.10</option>
+                  <option value="0.25">0.25</option>
+                  <option value="0.5">0.50</option>
+                  <option value="1">1.00</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button class="primary-btn" id="saveProfitBtn" data-i18n="saveProfit">حفظ الربح</button>
+              <button class="ghost-btn" id="recalcPricingBtn" data-i18n="recalc">إعادة الاحتساب</button>
+            </div>
+
+            <div class="summary-grid" style="margin-top:14px">
+              <div class="mini">
+                <div class="mini-label" data-i18n="projectedRevenue">المبيعات المتوقعة</div>
+                <div class="mini-value accent" id="projectedRevenueBox">0.00</div>
+              </div>
+              <div class="mini">
+                <div class="mini-label" data-i18n="expectedProfit">الربح المتوقع</div>
+                <div class="mini-value success" id="expectedProfitBox">0.00</div>
+              </div>
+              <div class="mini">
+                <div class="mini-label" data-i18n="totalProfit">إجمالي الربح</div>
+                <div class="mini-value success" id="totalProfitBox">0.00</div>
+              </div>
+              <div class="mini">
+                <div class="mini-label" data-i18n="profitRateOnCost">الربح على التكلفة</div>
+                <div class="mini-value" id="profitRateBox">0%</div>
+              </div>
+              <div class="mini">
+                <div class="mini-label" data-i18n="avgSellPrice">متوسط سعر البيع</div>
+                <div class="mini-value" id="avgSellPriceBox">0.00</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-7 neon-card">
+            <div class="card-title">
+              <div>
+                <h2 data-i18n="pricingTableTitle">أسعار البيع المقترحة</h2>
+                <div class="card-sub" data-i18n="pricingTableSub">تم الاعتماد على هامش الربح المدخل أعلاه مع خيار التقريب.</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="itemDesc">القطعة</th>
+                    <th data-i18n="quantity">العدد</th>
+                    <th data-i18n="costAfterShared">تكلفة/قطعة بعد التوزيع</th>
+                    <th data-i18n="profitAmountUnit">ربح/قطعة</th>
+                    <th data-i18n="sellPriceUnit">سعر البيع/قطعة</th>
+                    <th data-i18n="lineRevenue">إيراد البند</th>
+                  </tr>
+                </thead>
+                <tbody id="pricingTableBody"></tbody>
+              </table>
+            </div>
+            <div class="empty" id="pricingEmpty" data-i18n="pricingEmpty">أدخل هامش ربح وبيانات قطع لتظهر التسعيرة.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="dashboardPage">
+        <div class="grid">
+          <div class="col-12 neon-card">
+            <div class="card-title">
+              <div>
+                <h2 data-i18n="dashboardTitle">لوحة الملخص</h2>
+                <div class="card-sub" data-i18n="dashboardSub">ملخص سريع للأرقام الأساسية مع رسوم بيانية تساعدك على قراءة المشروع فوراً.</div>
+              </div>
+            </div>
+            <div class="summary-grid">
+              <div class="mini">
+                <div class="mini-label" data-i18n="itemsCount">عدد البنود</div>
+                <div class="mini-value" id="dashItemsCount">0</div>
+              </div>
+              <div class="mini">
+                <div class="mini-label" data-i18n="totalItemsPieces">إجمالي عدد القطع</div>
+                <div class="mini-value" id="dashPieces">0</div>
+              </div>
+              <div class="mini">
+                <div class="mini-label" data-i18n="landedTotal">إجمالي التكلفة الهابطة</div>
+                <div class="mini-value" id="dashBase">0.00</div>
+              </div>
+              <div class="mini">
+                <div class="mini-label" data-i18n="sharedTotal">إجمالي المشترك</div>
+                <div class="mini-value" id="dashShared">0.00</div>
+              </div>
+              <div class="mini">
+                <div class="mini-label" data-i18n="totalProfit">إجمالي الربح</div>
+                <div class="mini-value success" id="dashProfit">0.00</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-6 neon-card">
+            <div class="card-title">
+              <div>
+                <h3 data-i18n="chartSellByItem">نسبة المبيعات حسب البند</h3>
+              </div>
+            </div>
+            <canvas id="sellPriceChart"></canvas>
+          </div>
+
+          <div class="col-6 neon-card">
+            <div class="card-title">
+              <div>
+                <h3 data-i18n="chartCostBreakdown">نسبة عناصر التكلفة</h3>
+              </div>
+            </div>
+            <canvas id="costBreakdownChart"></canvas>
+          </div>
+
+          <div class="col-6 neon-card">
+            <div class="card-title">
+              <div>
+                <h3 data-i18n="chartQtyByType">نسبة الكميات حسب النوع</h3>
+              </div>
+            </div>
+            <canvas id="qtyTypeChart"></canvas>
+          </div>
+
+          <div class="col-6 neon-card">
+            <div class="card-title">
+              <div>
+                <h3 data-i18n="chartShipModes">نسبة أنماط الشحن</h3>
+              </div>
+            </div>
+            <canvas id="shipModeChart"></canvas>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.0/firebase-app.js";
+    import { getAnalytics, isSupported as analyticsSupported } from "https://www.gstatic.com/firebasejs/12.12.0/firebase-analytics.js";
+    import {
+      getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc,
+      onSnapshot, serverTimestamp, query, orderBy, getDocs, writeBatch
+    } from "https://www.gstatic.com/firebasejs/12.12.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCt8YRpNBvvDMuswJC6WubkJFkmrpx5tN0",
+      authDomain: "treasure-hunt-ffdee.firebaseapp.com",
+      projectId: "treasure-hunt-ffdee",
+      storageBucket: "treasure-hunt-ffdee.firebasestorage.app",
+      messagingSenderId: "1010056595222",
+      appId: "1:1010056595222:web:353e27261e514ca068f237",
+      measurementId: "G-Y2S1WHS0K2"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    analyticsSupported().then((ok)=>{ if(ok){ try{ getAnalytics(app); }catch(e){} } });
+    const db = getFirestore(app);
+
+    const PASSWORD = "Azzz1990";
+    const CURRENCY = "JOD";
+    const PROJECT_ID = "main";
+    const ITEM_TYPES = [
+      { value:"tshirt", ar:"تيشيرت", en:"T-Shirt" },
+      { value:"shirt_blouse", ar:"قميص / بلوزة", en:"Shirt / Blouse" },
+      { value:"pants_leggings", ar:"بنطال / ليغنز", en:"Pants / Leggings" },
+      { value:"dress", ar:"فستان", en:"Dress" },
+      { value:"set_2_3", ar:"طقم 2-3 قطع", en:"2-3 Piece Set" },
+      { value:"jacket_coat", ar:"جاكيت / معطف", en:"Jacket / Coat" },
+      { value:"pajama", ar:"بيجاما", en:"Pajama" },
+      { value:"underwear", ar:"ملابس داخلية", en:"Underwear" }
+    ];
+    const AGE_GROUPS = [
+      { value:"boys_2_4", ar:"2–4 سنوات أولاد", en:"Boys 2–4 Years" },
+      { value:"girls_2_4", ar:"2–4 سنوات بنات", en:"Girls 2–4 Years" },
+      { value:"boys_5_7", ar:"5–7 سنوات أولاد", en:"Boys 5–7 Years" },
+      { value:"girls_5_7", ar:"5–7 سنوات بنات", en:"Girls 5–7 Years" },
+      { value:"boys_8_10", ar:"8–10 سنوات أولاد", en:"Boys 8–10 Years" },
+      { value:"girls_8_10", ar:"8–10 سنوات بنات", en:"Girls 8–10 Years" }
+    ];
+
+    const refs = {
+      projectDoc: doc(db, "treasure_hunt_projects", PROJECT_ID),
+      settingsDoc: doc(db, "treasure_hunt_projects", PROJECT_ID, "config", "global"),
+      itemsCol: collection(db, "treasure_hunt_projects", PROJECT_ID, "items")
+    };
+
+    const state = {
+      lang: localStorage.getItem("treasureLang") || "ar",
+      items: [],
+      settings: {
+        adsCost: 0,
+        returnsPercent: 0,
+        clearanceValue: 0,
+        clearanceType: "fixed",
+        inspectionReportCost: 0,
+        internalDeliveryCost: 0,
+        otherExpensesCost: 0,
+        otherExpensesComment: "",
+        allocationMode: "qty",
+        profitMargin: 0,
+        roundingStep: 0
+      },
+      syncStatus: "connecting",
+      charts: {},
+      lastItemSnapshot: null
+    };
+
+    const dict = {
+      ar: {
+        liveSync:"مزامنة مباشرة عبر Firebase",
+        projectTitle:"البحث عن الكنز",
+        heroText:"سيستم تسعير متكامل لإدخال القطع، احتساب التكلفة الهابطة، توزيع المصاريف المشتركة، تحديد سعر البيع حسب هامش الربح، مع لوحة ملخص ورسوم بيانية وتخزين ومزامنة بين الأجهزة.",
+        totalItemsPieces:"إجمالي عدد القطع",
+        landedTotal:"إجمالي التكلفة الهابطة",
+        afterShared:"بعد المصاريف المشتركة",
+        projectedRevenue:"المبيعات المتوقعة",
+        pageItems:"إدخال القطع",
+        pageShared:"المصاريف المشتركة",
+        pagePricing:"التسعير والربح",
+        pageDashboard:"لوحة الملخص",
+        itemEntryTitle:"إضافة أو تعديل قطعة",
+        itemEntrySub:"أدخل البيانات لكل صنف مرة واحدة فقط، وحدد عدد القطع ليتم الاحتساب تلقائياً.",
+        newRecord:"سجل جديد",
+        editRecord:"وضع التعديل",
+        itemName:"اسم / وصف القطعة",
+        itemNamePh:"مثال: سماعة لاسلكية موديل X",
+        itemType:"الصنف",
+        itemTypeHint:"تم تحديث قائمة الأصناف حسب التصنيف المرفق.",
+        ageGroup:"الفئة العمرية",
+        ageGroupHint:"اختر الفئة العمرية المناسبة للصنف.",
+        quantity:"عدد القطع",
+        wholesalePrice:"سعر الجملة للقطعة",
+        packaging:"التغليف (إجمالي البند)",
+        shipInsurance:"الشحن + التأمين",
+        fixedValue:"رقم ثابت",
+        percentValue:"نسبة %",
+        seaShipping:"شحن بحري",
+        airShipping:"شحن جوي",
+        onFullLine:"على كامل البند",
+        perUnit:"لكل قطعة",
+        shippingHint:"إذا اخترت نسبة % فسيتم احتسابها من قيمة الجملة. وإذا اخترت \"لكل قطعة\" سيتم ضربها بعدد القطع.",
+        customsFees:"الرسوم الجمركية",
+        customsHint:"يتم احتسابها كنسبة من قيمة الجملة للبند.",
+        salesTax:"ضريبة المبيعات",
+        salesTaxHint:"يتم احتسابها كنسبة من قيمة الجملة للبند.",
+        notes:"ملاحظات",
+        notesPh:"مثال: لون أسود / موديل 2026 / مورد A",
+        saveItem:"حفظ القطعة",
+        updateItem:"تحديث القطعة",
+        resetForm:"تفريغ الحقول",
+        duplicateLast:"نسخ آخر قطعة",
+        landedNote:"التكلفة الهابطة هنا تشمل: قيمة الجملة + الشحن/التأمين + الرسوم الجمركية + ضريبة المبيعات + التغليف. بعد ذلك يتم توزيع المصاريف المشتركة على كل قطعة في الصفحة التالية.",
+        liveCalc:"احتساب مباشر",
+        liveCalcSub:"يتحدث مباشرة أثناء إدخال البيانات.",
+        wholesaleTotal:"إجمالي الجملة",
+        shippingTotal:"إجمالي الشحن والتأمين",
+        customsTotal:"إجمالي الرسوم",
+        salesTaxTotal:"إجمالي الضريبة",
+        packagingTotal:"إجمالي التغليف",
+        landedPerUnit:"التكلفة الهابطة للقطعة",
+        shippingMode:"طريقة الشحن",
+        itemsList:"القطع المدخلة",
+        itemsListSub:"يمكن التعديل أو الحذف فقط بعد إدخال كلمة المرور: Azzz1990",
+        exportBackup:"تصدير نسخة احتياطية",
+        clearProject:"حذف كل المشروع",
+        searchPh:"ابحث بالاسم أو النوع أو الملاحظات",
+        records:"السجلات",
+        itemDesc:"القطعة",
+        shipMode:"الشحن",
+        actions:"إجراءات",
+        noItemsYet:"لا توجد قطع محفوظة بعد.",
+        sharedCostsTitle:"المصاريف المشتركة على إجمالي المشروع",
+        sharedCostsSub:"هذه القيم تُحسب على مجموع الصفحة الأولى ثم يتم توزيعها على القطع.",
+        baseFromItems:"مجموع التكلفة الهابطة من القطع",
+        allocationMode:"طريقة توزيع المصاريف",
+        allocateByQty:"حسب عدد القطع",
+        allocateByValue:"حسب قيمة القطعة",
+        adsCost:"إعلانات",
+        returnsPercent:"نسبة مرتجعات",
+        returnsHint:"يتم احتسابها كنسبة من مجموع الصفحة الأولى.",
+        inspectionReport:"تقرير فحص",
+        clearanceCost:"التخليص الجمركي",
+        internalDelivery:"توصيل داخلي",
+        otherExpenses:"مصاريف أخرى",
+        otherExpensesComment:"تعليق المصاريف الأخرى",
+        otherExpensesCommentPh:"مثال: عمولة وسيط / تخزين / تحميل وتنزيل",
+        saveShared:"حفظ المصاريف المشتركة",
+        recalc:"إعادة الاحتساب",
+        sharedSummary:"ملخص التوزيع",
+        sharedSummarySub:"قيمة المصاريف المشتركة وكيف أثرت على تكلفة القطعة.",
+        sharedTotal:"إجمالي المصاريف المشتركة",
+        returnsValue:"قيمة المرتجعات",
+        clearanceValue:"قيمة التخليص",
+        avgAddedPerUnit:"متوسط الزيادة لكل قطعة",
+        sharedNote:"عند الحفظ، يتم توزيع المصاريف تلقائياً على القطع إما حسب عدد القطع أو حسب قيمة كل بند. تستطيع تغيير طريقة التوزيع بأي وقت وسيتم تحديث النتائج فوراً.",
+        afterSharedTable:"بعد توزيع المصاريف المشتركة",
+        afterSharedTableSub:"هذه الصفحة تُظهر كم أصبحت تكلفة كل قطعة بعد تحميلها نصيبها من المصاريف الإضافية.",
+        allocatedShared:"المخصص من المشترك",
+        costAfterShared:"التكلفة بعد التوزيع/قطعة",
+        sharedEmpty:"أضف قطعاً أولاً ليظهر التوزيع.",
+        profitTitle:"هامش الربح وسعر البيع",
+        profitSub:"أدخل نسبة الربح ليتم اقتراح سعر البيع لكل قطعة بناءً على التكلفة بعد التوزيع.",
+        profitMargin:"هامش الربح %",
+        roundingStep:"التقريب",
+        noRounding:"بدون تقريب",
+        saveProfit:"حفظ الربح",
+        expectedProfit:"الربح المتوقع",
+        profitRateOnCost:"الربح على التكلفة",
+        avgSellPrice:"متوسط سعر البيع",
+        pricingTableTitle:"أسعار البيع المقترحة",
+        pricingTableSub:"تم الاعتماد على هامش الربح المدخل أعلاه مع خيار التقريب.",
+        profitAmountUnit:"ربح/قطعة",
+        sellPriceUnit:"سعر البيع/قطعة",
+        lineRevenue:"إيراد البند",
+        pricingEmpty:"أدخل هامش ربح وبيانات قطع لتظهر التسعيرة.",
+        dashboardTitle:"لوحة الملخص",
+        dashboardSub:"ملخص سريع للأرقام الأساسية مع رسوم بيانية تساعدك على قراءة المشروع فوراً.",
+        itemsCount:"عدد البنود",
+        chartSellByItem:"نسبة المبيعات حسب البند",
+        chartCostBreakdown:"نسبة عناصر التكلفة",
+        chartQtyByType:"نسبة الكميات حسب النوع",
+        chartShipModes:"نسبة أنماط الشحن",
+        totalProfit:"إجمالي الربح"
+      },
+      en: {
+        liveSync:"Live sync via Firebase",
+        projectTitle:"Treasure Hunt",
+        heroText:"A complete pricing system to enter items, calculate landed cost, distribute shared expenses, determine selling prices based on profit margin, with a dashboard, charts, storage and sync across devices.",
+        totalItemsPieces:"Total pieces",
+        landedTotal:"Total landed cost",
+        afterShared:"After shared expenses",
+        projectedRevenue:"Projected revenue",
+        pageItems:"Item entry",
+        pageShared:"Shared expenses",
+        pagePricing:"Pricing & profit",
+        pageDashboard:"Dashboard",
+        itemEntryTitle:"Add or edit item",
+        itemEntrySub:"Enter each SKU once, set quantity, and let the system calculate automatically.",
+        newRecord:"New record",
+        editRecord:"Edit mode",
+        itemName:"Item name / description",
+        itemNamePh:"Example: Wireless earbuds model X",
+        itemType:"Category",
+        itemTypeHint:"The category list was updated based on your provided classification.",
+        ageGroup:"Age group",
+        ageGroupHint:"Choose the matching age group.",
+        quantity:"Quantity",
+        wholesalePrice:"Wholesale price per unit",
+        packaging:"Packaging (line total)",
+        shipInsurance:"Shipping + insurance",
+        fixedValue:"Fixed value",
+        percentValue:"Percent %",
+        seaShipping:"Sea shipping",
+        airShipping:"Air shipping",
+        onFullLine:"On full line",
+        perUnit:"Per unit",
+        shippingHint:"If % is selected, it is calculated from wholesale value. If 'Per unit' is selected, it will be multiplied by quantity.",
+        customsFees:"Customs fees",
+        customsHint:"Calculated as a percentage of the wholesale value.",
+        salesTax:"Sales tax",
+        salesTaxHint:"Calculated as a percentage of the wholesale value.",
+        notes:"Notes",
+        notesPh:"Example: Black color / 2026 model / Supplier A",
+        saveItem:"Save item",
+        updateItem:"Update item",
+        resetForm:"Reset form",
+        duplicateLast:"Duplicate last item",
+        landedNote:"Landed cost here includes: wholesale value + shipping/insurance + customs + sales tax + packaging. Then shared expenses are distributed on each item in the next page.",
+        liveCalc:"Live calculation",
+        liveCalcSub:"Updates instantly while you type.",
+        wholesaleTotal:"Wholesale total",
+        shippingTotal:"Shipping & insurance",
+        customsTotal:"Customs total",
+        salesTaxTotal:"Tax total",
+        packagingTotal:"Packaging total",
+        landedPerUnit:"Landed cost per unit",
+        shippingMode:"Shipping mode",
+        itemsList:"Saved items",
+        itemsListSub:"Edit or delete only after entering password: Azzz1990",
+        exportBackup:"Export backup",
+        clearProject:"Delete entire project",
+        searchPh:"Search by item, type, or notes",
+        records:"Records",
+        itemDesc:"Item",
+        shipMode:"Shipping",
+        actions:"Actions",
+        noItemsYet:"No saved items yet.",
+        sharedCostsTitle:"Shared expenses on project total",
+        sharedCostsSub:"These values are calculated on page one total, then allocated to items.",
+        baseFromItems:"Total landed cost from items",
+        allocationMode:"Allocation method",
+        allocateByQty:"By quantity",
+        allocateByValue:"By value",
+        adsCost:"Ads",
+        returnsPercent:"Returns %",
+        returnsHint:"Calculated as a percentage of page one total.",
+        inspectionReport:"Inspection report",
+        clearanceCost:"Customs clearance",
+        internalDelivery:"Internal delivery",
+        otherExpenses:"Other expenses",
+        otherExpensesComment:"Other expenses comment",
+        otherExpensesCommentPh:"Example: broker fee / storage / handling",
+        saveShared:"Save shared expenses",
+        recalc:"Recalculate",
+        sharedSummary:"Allocation summary",
+        sharedSummarySub:"How shared expenses impacted item cost.",
+        sharedTotal:"Total shared expenses",
+        returnsValue:"Returns value",
+        clearanceValue:"Clearance value",
+        avgAddedPerUnit:"Average added cost per unit",
+        sharedNote:"Once saved, shared expenses are distributed automatically either by quantity or by item value. You can switch allocation mode anytime and the results update immediately.",
+        afterSharedTable:"After shared allocation",
+        afterSharedTableSub:"See how much each item costs after shared expenses are loaded.",
+        allocatedShared:"Allocated shared",
+        costAfterShared:"Cost after allocation / unit",
+        sharedEmpty:"Add items first to see the allocation.",
+        profitTitle:"Profit margin & selling price",
+        profitSub:"Enter a profit margin to suggest the selling price for each item based on post-allocation cost.",
+        profitMargin:"Profit margin %",
+        roundingStep:"Rounding",
+        noRounding:"No rounding",
+        saveProfit:"Save profit",
+        expectedProfit:"Expected profit",
+        profitRateOnCost:"Profit on cost",
+        avgSellPrice:"Average selling price",
+        pricingTableTitle:"Suggested selling prices",
+        pricingTableSub:"Based on the entered profit margin and rounding option.",
+        profitAmountUnit:"Profit / unit",
+        sellPriceUnit:"Sell price / unit",
+        lineRevenue:"Line revenue",
+        pricingEmpty:"Enter profit margin and items to generate pricing.",
+        dashboardTitle:"Dashboard",
+        dashboardSub:"A quick summary of the key numbers with charts that help you read the project instantly.",
+        itemsCount:"Item lines",
+        chartSellByItem:"Revenue share by item",
+        chartCostBreakdown:"Cost element shares",
+        chartQtyByType:"Quantity share by type",
+        chartShipModes:"Shipping mode share",
+        totalProfit:"Total profit"
+      }
+    };
+
+    const $ = (s) => document.querySelector(s);
+    const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+    function t(key){
+      return dict[state.lang][key] || key;
+    }
+
+    function setLanguage(lang){
+      state.lang = lang;
+      localStorage.setItem("treasureLang", lang);
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      $("#langToggle").textContent = lang === "ar" ? "English" : "العربية";
+      $$("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
+      $$("[data-i18n-placeholder]").forEach(el => el.placeholder = t(el.dataset.i18nPlaceholder));
+      renderTypeOptions();
+      renderAgeOptions();
+      updateEditModeBadge();
+      renderAll();
+    }
+
+    function renderTypeOptions(){
+      const sel = $("#itemType");
+      const current = sel.value;
+      sel.innerHTML = ITEM_TYPES.map(x => `<option value="${x.value}">${state.lang==="ar" ? x.ar : x.en}</option>`).join("");
+      if(current) sel.value = current;
+      if(!sel.value && ITEM_TYPES.length) sel.value = ITEM_TYPES[0].value;
+    }
+
+    function renderAgeOptions(){
+      const sel = $("#ageGroup");
+      const current = sel.value;
+      sel.innerHTML = AGE_GROUPS.map(x => `<option value="${x.value}">${state.lang==="ar" ? x.ar : x.en}</option>`).join("");
+      if(current) sel.value = current;
+      if(!sel.value && AGE_GROUPS.length) sel.value = AGE_GROUPS[0].value;
+    }
+
+    function typeLabel(value){
+      const item = ITEM_TYPES.find(x => x.value === value);
+      if(!item) return value || "—";
+      return state.lang === "ar" ? item.ar : item.en;
+    }
+
+    function ageLabel(value){
+      const item = AGE_GROUPS.find(x => x.value === value);
+      if(!item) return value || "—";
+      return state.lang === "ar" ? item.ar : item.en;
+    }
+
+    function n(v){
+      const num = parseFloat(v);
+      return Number.isFinite(num) ? num : 0;
+    }
+
+    function clampQty(v){
+      const q = Math.max(1, parseInt(v || 1, 10));
+      return Number.isFinite(q) ? q : 1;
+    }
+
+    function formatMoney(value){
+      const amount = Number(value || 0);
+      return `${amount.toLocaleString(state.lang === "ar" ? "ar-JO" : "en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      })} ${CURRENCY}`;
+    }
+
+    function formatNumber(value, frac = 2){
+      return Number(value || 0).toLocaleString(state.lang === "ar" ? "ar-JO" : "en-US", {
+        minimumFractionDigits: frac,
+        maximumFractionDigits: frac
+      });
+    }
+
+    function askPassword(){
+      const entry = window.prompt(state.lang === "ar" ? "أدخل كلمة المرور:" : "Enter password:");
+      return entry === PASSWORD;
+    }
+
+    function roundToStep(value, step){
+      const s = n(step);
+      if(!s) return n(value);
+      return Math.round(n(value) / s) * s;
+    }
+
+    function currentItemFromForm(){
+      return {
+        itemName: $("#itemName").value.trim(),
+        itemType: $("#itemType").value,
+        ageGroup: $("#ageGroup").value,
+        quantity: clampQty($("#quantity").value),
+        wholesalePrice: n($("#wholesalePrice").value),
+        packaging: n($("#packaging").value),
+        shippingValue: n($("#shippingValue").value),
+        shippingType: $("#shippingType").value,
+        shippingMode: $("#shippingMode").value,
+        shippingAppliesTo: $("#shippingAppliesTo").value,
+        customsPercent: n($("#customsPercent").value),
+        salesTaxPercent: n($("#salesTaxPercent").value),
+        itemNotes: $("#itemNotes").value.trim()
+      };
+    }
+
+    function computeLine(item){
+      const quantity = clampQty(item.quantity);
+      const wholesaleTotal = n(item.wholesalePrice) * quantity;
+
+      let shippingBase = item.shippingAppliesTo === "unit" ? n(item.wholesalePrice) : wholesaleTotal;
+      let shippingTotal = 0;
+      if(item.shippingType === "percent"){
+        shippingTotal = shippingBase * (n(item.shippingValue) / 100);
+      } else {
+        shippingTotal = item.shippingAppliesTo === "unit" ? n(item.shippingValue) * quantity : n(item.shippingValue);
+      }
+
+      const customsTotal = wholesaleTotal * (n(item.customsPercent) / 100);
+      const salesTaxTotal = wholesaleTotal * (n(item.salesTaxPercent) / 100);
+      const packagingTotal = n(item.packaging);
+      const baseTotal = wholesaleTotal + shippingTotal + customsTotal + salesTaxTotal + packagingTotal;
+      const basePerUnit = quantity ? (baseTotal / quantity) : 0;
+
+      return {
+        quantity,
+        wholesaleTotal,
+        shippingTotal,
+        customsTotal,
+        salesTaxTotal,
+        packagingTotal,
+        baseTotal,
+        basePerUnit
+      };
+    }
+
+    function computeShared(baseTotal, totalQty){
+      const s = state.settings;
+      const returnsValue = baseTotal * (n(s.returnsPercent) / 100);
+      const clearanceValue = s.clearanceType === "percent" ? baseTotal * (n(s.clearanceValue) / 100) : n(s.clearanceValue);
+      const sharedTotal =
+        n(s.adsCost) +
+        returnsValue +
+        clearanceValue +
+        n(s.inspectionReportCost) +
+        n(s.internalDeliveryCost) +
+        n(s.otherExpensesCost);
+
+      return {
+        returnsValue,
+        clearanceValue,
+        sharedTotal,
+        avgPerUnit: totalQty ? sharedTotal / totalQty : 0
+      };
+    }
+
+    function getComputedData(){
+      const computedItems = state.items.map(item => {
+        const base = computeLine(item);
+        return { ...item, ...base };
+      });
+
+      const baseTotal = computedItems.reduce((a, b) => a + b.baseTotal, 0);
+      const totalQty = computedItems.reduce((a, b) => a + b.quantity, 0);
+      const shared = computeShared(baseTotal, totalQty);
+
+      const enriched = computedItems.map(item => {
+        let allocatedShared = 0;
+        if(shared.sharedTotal > 0){
+          if(state.settings.allocationMode === "value" && baseTotal > 0){
+            allocatedShared = shared.sharedTotal * (item.baseTotal / baseTotal);
+          } else if(totalQty > 0){
+            allocatedShared = shared.sharedTotal * (item.quantity / totalQty);
+          }
+        }
+        const afterSharedTotal = item.baseTotal + allocatedShared;
+        const afterSharedPerUnit = item.quantity ? afterSharedTotal / item.quantity : 0;
+        const marginPct = n(state.settings.profitMargin);
+        const sellPerUnitRaw = afterSharedPerUnit * (1 + marginPct / 100);
+        const sellPerUnit = roundToStep(sellPerUnitRaw, state.settings.roundingStep);
+        const profitPerUnit = Math.max(0, sellPerUnit - afterSharedPerUnit);
+        const lineRevenue = sellPerUnit * item.quantity;
+        return {
+          ...item,
+          allocatedShared,
+          afterSharedTotal,
+          afterSharedPerUnit,
+          sellPerUnit,
+          profitPerUnit,
+          lineRevenue
+        };
+      });
+
+      const projectedRevenue = enriched.reduce((a,b)=>a + b.lineRevenue, 0);
+      const totalCostAfterShared = baseTotal + shared.sharedTotal;
+      const expectedProfit = projectedRevenue - totalCostAfterShared;
+      const avgSellPrice = totalQty ? projectedRevenue / totalQty : 0;
+
+      const rawBreakdown = enriched.reduce((acc, item) => {
+        acc.wholesale += item.wholesaleTotal;
+        acc.shipping += item.shippingTotal;
+        acc.customs += item.customsTotal;
+        acc.tax += item.salesTaxTotal;
+        acc.packaging += item.packagingTotal;
+        return acc;
+      }, {wholesale:0, shipping:0, customs:0, tax:0, packaging:0});
+
+      return {
+        items: enriched,
+        totals: {
+          baseTotal,
+          totalQty,
+          projectedRevenue,
+          totalCostAfterShared,
+          expectedProfit,
+          avgSellPrice,
+          rawBreakdown
+        },
+        shared
+      };
+    }
+
+    function updateLiveCalc(){
+      const line = computeLine(currentItemFromForm());
+      $("#calcWholesale").textContent = formatMoney(line.wholesaleTotal);
+      $("#calcShipping").textContent = formatMoney(line.shippingTotal);
+      $("#calcCustoms").textContent = formatMoney(line.customsTotal);
+      $("#calcTax").textContent = formatMoney(line.salesTaxTotal);
+      $("#calcPackaging").textContent = formatMoney(line.packagingTotal);
+      $("#calcBaseTotal").textContent = formatMoney(line.baseTotal);
+      $("#calcBasePerUnit").textContent = formatMoney(line.basePerUnit);
+      $("#calcShipModeLabel").textContent = $("#shippingMode").value === "air" ? t("airShipping") : t("seaShipping");
+    }
+
+    function updateEditModeBadge(){
+      const editing = !!$("#editingId").value;
+      $("#editModeBadge").textContent = editing ? t("editRecord") : t("newRecord");
+      $("#saveItemBtn").textContent = editing ? t("updateItem") : t("saveItem");
+    }
+
+    function fillForm(item){
+      $("#editingId").value = item.id || "";
+      $("#itemName").value = item.itemName || "";
+      $("#itemType").value = item.itemType || ITEM_TYPES[0].value;
+      $("#ageGroup").value = item.ageGroup || AGE_GROUPS[0].value;
+      $("#quantity").value = item.quantity || 1;
+      $("#wholesalePrice").value = item.wholesalePrice ?? "";
+      $("#packaging").value = item.packaging ?? "";
+      $("#shippingValue").value = item.shippingValue ?? "";
+      $("#shippingType").value = item.shippingType || "fixed";
+      $("#shippingMode").value = item.shippingMode || "sea";
+      $("#shippingAppliesTo").value = item.shippingAppliesTo || "line";
+      $("#customsPercent").value = item.customsPercent ?? "";
+      $("#salesTaxPercent").value = item.salesTaxPercent ?? "";
+      $("#itemNotes").value = item.itemNotes || "";
+      updateEditModeBadge();
+      updateLiveCalc();
+      $("#itemsPage").scrollIntoView({behavior:"smooth", block:"start"});
+    }
+
+    function resetForm(){
+      $("#editingId").value = "";
+      $("#itemForm").reset();
+      $("#quantity").value = 1;
+      $("#shippingType").value = "fixed";
+      $("#shippingMode").value = "sea";
+      $("#shippingAppliesTo").value = "line";
+      $("#itemType").value = ITEM_TYPES[0].value;
+      $("#ageGroup").value = AGE_GROUPS[0].value;
+      updateEditModeBadge();
+      updateLiveCalc();
+    }
+
+    function renderItemsTable(data){
+      const tbody = $("#itemsTableBody");
+      const term = $("#searchInput").value.trim().toLowerCase();
+      const filtered = data.items.filter(item => {
+        const blob = `${item.itemName} ${typeLabel(item.itemType)} ${ageLabel(item.ageGroup)} ${item.itemNotes || ""}`.toLowerCase();
+        return !term || blob.includes(term);
+      });
+
+      $("#recordsCount").textContent = filtered.length;
+      $("#recordsQty").textContent = filtered.reduce((a,b)=>a + b.quantity, 0);
+
+      if(!filtered.length){
+        tbody.innerHTML = "";
+        $("#itemsEmpty").style.display = "block";
+        return;
+      }
+      $("#itemsEmpty").style.display = "none";
+
+      tbody.innerHTML = filtered.map(item => `
+        <tr>
+          <td>
+            <div class="bold">${escapeHtml(item.itemName || "—")}</div>
+            <div class="small muted">${escapeHtml(item.itemNotes || "")}</div>
+          </td>
+          <td>${escapeHtml(typeLabel(item.itemType))}</td>
+          <td>${escapeHtml(ageLabel(item.ageGroup))}</td>
+          <td>${formatNumber(item.quantity,0)}</td>
+          <td><span class="pill">${item.shippingMode === "air" ? t("airShipping") : t("seaShipping")}</span></td>
+          <td>${formatMoney(item.basePerUnit)}</td>
+          <td>${formatMoney(item.baseTotal)}</td>
+          <td>
+            <div class="right-actions">
+              <button class="icon-btn" data-action="edit" data-id="${item.id}">${state.lang==="ar" ? "تعديل" : "Edit"}</button>
+              <button class="icon-btn" data-action="delete" data-id="${item.id}">${state.lang==="ar" ? "حذف" : "Delete"}</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function renderSharedTable(data){
+      const tbody = $("#sharedTableBody");
+      if(!data.items.length){
+        tbody.innerHTML = "";
+        $("#sharedEmpty").style.display = "block";
+        return;
+      }
+      $("#sharedEmpty").style.display = "none";
+      tbody.innerHTML = data.items.map(item => `
+        <tr>
+          <td>
+            <div class="bold">${escapeHtml(item.itemName || "—")}</div>
+            <div class="small muted">${escapeHtml(typeLabel(item.itemType))} • ${escapeHtml(ageLabel(item.ageGroup))}</div>
+          </td>
+          <td>${formatNumber(item.quantity,0)}</td>
+          <td>${formatMoney(item.basePerUnit)}</td>
+          <td>${formatMoney(item.allocatedShared)} <div class="small muted">${state.lang==="ar" ? "إجمالي البند" : "Line total"}</div></td>
+          <td class="success bold">${formatMoney(item.afterSharedPerUnit)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderPricingTable(data){
+      const tbody = $("#pricingTableBody");
+      if(!data.items.length){
+        tbody.innerHTML = "";
+        $("#pricingEmpty").style.display = "block";
+        return;
+      }
+      $("#pricingEmpty").style.display = "none";
+      tbody.innerHTML = data.items.map(item => `
+        <tr>
+          <td>
+            <div class="bold">${escapeHtml(item.itemName || "—")}</div>
+            <div class="small muted">${escapeHtml(typeLabel(item.itemType))} • ${escapeHtml(ageLabel(item.ageGroup))}</div>
+          </td>
+          <td>${formatNumber(item.quantity,0)}</td>
+          <td>${formatMoney(item.afterSharedPerUnit)}</td>
+          <td>${formatMoney(item.profitPerUnit)}</td>
+          <td class="accent bold">${formatMoney(item.sellPerUnit)}</td>
+          <td>${formatMoney(item.lineRevenue)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function updateSummaryBoxes(data){
+      $("#heroQty").textContent = formatNumber(data.totals.totalQty, 0);
+      $("#heroBase").textContent = formatMoney(data.totals.baseTotal);
+      $("#heroAfterShared").textContent = formatMoney(data.totals.totalCostAfterShared);
+      $("#heroRevenue").textContent = formatMoney(data.totals.projectedRevenue);
+      $("#heroProfit").textContent = formatMoney(data.totals.expectedProfit);
+
+      $("#baseTotalReadonly").value = formatMoney(data.totals.baseTotal);
+      $("#sharedTotalBox").textContent = formatMoney(data.shared.sharedTotal);
+      $("#returnsValueBox").textContent = formatMoney(data.shared.returnsValue);
+      $("#clearanceValueBox").textContent = formatMoney(data.shared.clearanceValue);
+      $("#avgSharedPerUnitBox").textContent = formatMoney(data.shared.avgPerUnit);
+
+      $("#projectedRevenueBox").textContent = formatMoney(data.totals.projectedRevenue);
+      $("#expectedProfitBox").textContent = formatMoney(data.totals.expectedProfit);
+      const totalProfit = Math.max(0, data.totals.expectedProfit);
+      $("#totalProfitBox").textContent = formatMoney(totalProfit);
+      $("#profitRateBox").textContent = `${formatNumber(n(state.settings.profitMargin), 2)}%`;
+      $("#avgSellPriceBox").textContent = formatMoney(data.totals.avgSellPrice);
+
+      $("#dashItemsCount").textContent = formatNumber(data.items.length, 0);
+      $("#dashPieces").textContent = formatNumber(data.totals.totalQty, 0);
+      $("#dashBase").textContent = formatMoney(data.totals.baseTotal);
+      $("#dashShared").textContent = formatMoney(data.shared.sharedTotal);
+      $("#dashProfit").textContent = formatMoney(data.totals.expectedProfit);
+    }
+
+    function updateSettingsFields(){
+      $("#adsCost").value = state.settings.adsCost ?? "";
+      $("#returnsPercent").value = state.settings.returnsPercent ?? "";
+      $("#clearanceValue").value = state.settings.clearanceValue ?? "";
+      $("#clearanceType").value = state.settings.clearanceType || "fixed";
+      $("#inspectionReportCost").value = state.settings.inspectionReportCost ?? "";
+      $("#internalDeliveryCost").value = state.settings.internalDeliveryCost ?? "";
+      $("#otherExpensesCost").value = state.settings.otherExpensesCost ?? "";
+      $("#otherExpensesComment").value = state.settings.otherExpensesComment || "";
+      $("#allocationMode").value = state.settings.allocationMode || "qty";
+      $("#profitMargin").value = state.settings.profitMargin ?? "";
+      $("#roundingStep").value = String(state.settings.roundingStep ?? 0);
+    }
+
+    function getSettingsFromForm(){
+      state.settings = {
+        ...state.settings,
+        adsCost: n($("#adsCost").value),
+        returnsPercent: n($("#returnsPercent").value),
+        clearanceValue: n($("#clearanceValue").value),
+        clearanceType: $("#clearanceType").value,
+        inspectionReportCost: n($("#inspectionReportCost").value),
+        internalDeliveryCost: n($("#internalDeliveryCost").value),
+        otherExpensesCost: n($("#otherExpensesCost").value),
+        otherExpensesComment: $("#otherExpensesComment").value.trim(),
+        allocationMode: $("#allocationMode").value,
+        profitMargin: n($("#profitMargin").value),
+        roundingStep: n($("#roundingStep").value)
+      };
+    }
+
+    function renderCharts(data){
+      const revenueByItem = {};
+      const qtyByType = {};
+      const shipModes = { air:0, sea:0 };
+
+      data.items.forEach(item => {
+        const label = (item.itemName || typeLabel(item.itemType) || "—").slice(0, 26);
+        revenueByItem[label] = (revenueByItem[label] || 0) + item.lineRevenue;
+        const type = typeLabel(item.itemType);
+        qtyByType[type] = (qtyByType[type] || 0) + item.quantity;
+        shipModes[item.shippingMode] = (shipModes[item.shippingMode] || 0) + item.quantity;
+      });
+
+      const breakdown = data.totals.rawBreakdown;
+      const costLabels = state.lang === "ar"
+        ? ["جملة","شحن","جمرك","ضريبة","تغليف","مشترك","ربح"]
+        : ["Wholesale","Shipping","Customs","Tax","Packaging","Shared","Profit"];
+      const costData = [
+        breakdown.wholesale,
+        breakdown.shipping,
+        breakdown.customs,
+        breakdown.tax,
+        breakdown.packaging,
+        data.shared.sharedTotal,
+        Math.max(0, data.totals.expectedProfit)
+      ];
+
+      destroyCharts();
+
+      state.charts.sell = new Chart($("#sellPriceChart"), {
+        type:"doughnut",
+        data:{ labels:Object.keys(revenueByItem), datasets:[{ data:toPercentSeries(Object.values(revenueByItem)), borderWidth:1 }] },
+        options: percentChartOptions()
+      });
+
+      state.charts.breakdown = new Chart($("#costBreakdownChart"), {
+        type:"doughnut",
+        data:{ labels:costLabels, datasets:[{ data:toPercentSeries(costData), borderWidth:1 }] },
+        options: percentChartOptions()
+      });
+
+      state.charts.qtyType = new Chart($("#qtyTypeChart"), {
+        type:"pie",
+        data:{ labels:Object.keys(qtyByType), datasets:[{ data:toPercentSeries(Object.values(qtyByType)), borderWidth:1 }] },
+        options: percentChartOptions()
+      });
+
+      state.charts.ship = new Chart($("#shipModeChart"), {
+        type:"pie",
+        data:{
+          labels:[t("airShipping"), t("seaShipping")],
+          datasets:[{ data:toPercentSeries([shipModes.air, shipModes.sea]), borderWidth:1 }]
+        },
+        options: percentChartOptions()
+      });
+    }
+
+    function destroyCharts(){
+      Object.values(state.charts).forEach(ch => {
+        try{ ch.destroy(); }catch(e){}
+      });
+      state.charts = {};
+    }
+
+    function toPercentSeries(values){
+      const total = values.reduce((a,b)=>a + Number(b || 0), 0);
+      if(!total) return values.map(() => 0);
+      return values.map(v => (Number(v || 0) / total) * 100);
+    }
+
+    function percentChartOptions(){
+      return {
+        responsive:true,
+        maintainAspectRatio:false,
+        plugins:{
+          legend:{ position:"bottom", labels:{ color:"#dbe7ff", padding:16, usePointStyle:true } },
+          tooltip:{
+            callbacks:{
+              label(ctx){
+                const label = ctx.label || "";
+                const val = Number(ctx.raw || 0);
+                return `${label}: ${formatNumber(val, 1)}%`;
+              }
+            }
+          }
+        }
+      };
+    }
+
+    function pieOptions(){
+      return {
+        responsive:true,
+        maintainAspectRatio:false,
+        plugins:{ legend:{ position:"bottom", labels:{ color:"#dbe7ff" } } }
+      };
+    }
+
+    function renderAll(){
+      updateLiveCalc();
+      updateSettingsFields();
+      const data = getComputedData();
+      updateSummaryBoxes(data);
+      renderItemsTable(data);
+      renderSharedTable(data);
+      renderPricingTable(data);
+      renderCharts(data);
+    }
+
+    function escapeHtml(str=""){
+      return String(str)
+        .replaceAll("&","&amp;")
+        .replaceAll("<","&lt;")
+        .replaceAll(">","&gt;")
+        .replaceAll('"',"&quot;")
+        .replaceAll("'","&#039;");
+    }
+
+    async function saveItem(){
+      const item = currentItemFromForm();
+      if(!item.itemName.trim()){
+        alert(state.lang === "ar" ? "من فضلك أدخل اسم أو وصف القطعة." : "Please enter the item name or description.");
+        return;
+      }
+      const editingId = $("#editingId").value;
+      const payload = {
+        ...item,
+        updatedAt: serverTimestamp()
+      };
+
+      try{
+        if(editingId){
+          await setDoc(doc(refs.itemsCol, editingId), payload, { merge:true });
+        } else {
+          payload.createdAt = serverTimestamp();
+          await addDoc(refs.itemsCol, payload);
+          state.lastItemSnapshot = item;
+        }
+        resetForm();
+      }catch(error){
+        console.error(error);
+        alert(state.lang === "ar" ? "حصل خطأ أثناء الحفظ. تأكد من تفعيل Firestore Rules." : "Save failed. Please verify Firestore Rules are enabled.");
+      }
+    }
+
+    async function saveSettings(){
+      getSettingsFromForm();
+      try{
+        await setDoc(refs.settingsDoc, {
+          ...state.settings,
+          updatedAt: serverTimestamp()
+        }, { merge:true });
+      }catch(error){
+        console.error(error);
+        alert(state.lang === "ar" ? "تعذر حفظ الإعدادات في Firebase." : "Could not save settings to Firebase.");
+      }
+    }
+
+    async function deleteItem(id){
+      if(!askPassword()){
+        alert(state.lang === "ar" ? "كلمة المرور غير صحيحة." : "Wrong password.");
+        return;
+      }
+      if(!confirm(state.lang === "ar" ? "هل أنت متأكد من حذف هذه القطعة؟" : "Are you sure you want to delete this item?")){
+        return;
+      }
+      try{
+        await deleteDoc(doc(refs.itemsCol, id));
+      }catch(error){
+        console.error(error);
+        alert(state.lang === "ar" ? "تعذر حذف القطعة." : "Could not delete item.");
+      }
+    }
+
+    async function clearProject(){
+      if(!askPassword()){
+        alert(state.lang === "ar" ? "كلمة المرور غير صحيحة." : "Wrong password.");
+        return;
+      }
+      if(!confirm(state.lang === "ar" ? "سيتم حذف جميع القطع والإعدادات. هل تريد المتابعة؟" : "This will delete all items and settings. Continue?")){
+        return;
+      }
+      try{
+        const snap = await getDocs(refs.itemsCol);
+        const batch = writeBatch(db);
+        snap.forEach(docSnap => batch.delete(docSnap.ref));
+        batch.delete(refs.settingsDoc);
+        await batch.commit();
+        resetForm();
+      }catch(error){
+        console.error(error);
+        alert(state.lang === "ar" ? "تعذر حذف المشروع." : "Could not clear project.");
+      }
+    }
+
+    function exportBackup(){
+      const data = {
+        exportedAt: new Date().toISOString(),
+        settings: state.settings,
+        items: state.items
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type:"application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "treasure-hunt-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function attachEvents(){
+      $$(".nav-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          $$(".nav-btn").forEach(x => x.classList.remove("active"));
+          btn.classList.add("active");
+          $$(".page").forEach(p => p.classList.remove("active"));
+          document.getElementById(btn.dataset.page).classList.add("active");
+          renderAll();
+        });
+      });
+
+      $("#langToggle").addEventListener("click", () => setLanguage(state.lang === "ar" ? "en" : "ar"));
+
+      ["#itemName","#itemType","#ageGroup","#quantity","#wholesalePrice","#packaging","#shippingValue","#shippingType","#shippingMode","#shippingAppliesTo","#customsPercent","#salesTaxPercent","#itemNotes"]
+        .forEach(sel => $(sel).addEventListener("input", updateLiveCalc));
+      ["#shippingType","#shippingMode","#shippingAppliesTo","#itemType","#ageGroup"].forEach(sel => $(sel).addEventListener("change", updateLiveCalc));
+
+      $("#saveItemBtn").addEventListener("click", saveItem);
+      $("#resetItemBtn").addEventListener("click", resetForm);
+      $("#duplicateLastBtn").addEventListener("click", () => {
+        const last = state.lastItemSnapshot || state.items[state.items.length - 1];
+        if(!last){
+          alert(state.lang === "ar" ? "لا يوجد قطعة سابقة لنسخها." : "No previous item to duplicate.");
+          return;
+        }
+        fillForm({ ...last, id:"" });
+      });
+      $("#searchInput").addEventListener("input", renderAll);
+
+      $("#saveSharedBtn").addEventListener("click", saveSettings);
+      $("#recalcSharedBtn").addEventListener("click", () => {
+        getSettingsFromForm();
+        renderAll();
+      });
+      ["#adsCost","#returnsPercent","#clearanceValue","#clearanceType","#inspectionReportCost","#internalDeliveryCost","#otherExpensesCost","#otherExpensesComment","#allocationMode"]
+        .forEach(sel => $(sel).addEventListener("input", () => { getSettingsFromForm(); renderAll(); }));
+      ["#clearanceType","#allocationMode"].forEach(sel => $(sel).addEventListener("change", () => { getSettingsFromForm(); renderAll(); }));
+
+      $("#saveProfitBtn").addEventListener("click", saveSettings);
+      $("#recalcPricingBtn").addEventListener("click", () => {
+        getSettingsFromForm();
+        renderAll();
+      });
+      ["#profitMargin","#roundingStep"].forEach(sel => $(sel).addEventListener("input", () => { getSettingsFromForm(); renderAll(); }));
+      ["#roundingStep"].forEach(sel => $(sel).addEventListener("change", () => { getSettingsFromForm(); renderAll(); }));
+
+      $("#itemsTableBody").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-action]");
+        if(!btn) return;
+        const id = btn.dataset.id;
+        const item = state.items.find(x => x.id === id);
+        if(!item) return;
+        if(btn.dataset.action === "edit"){
+          if(!askPassword()){
+            alert(state.lang === "ar" ? "كلمة المرور غير صحيحة." : "Wrong password.");
+            return;
+          }
+          fillForm(item);
+        }
+        if(btn.dataset.action === "delete"){
+          deleteItem(id);
+        }
+      });
+
+      $("#exportJsonBtn").addEventListener("click", exportBackup);
+      $("#clearProjectBtn").addEventListener("click", clearProject);
+    }
+
+    function updateSyncBadge(){
+      const badge = $("#syncBadge");
+      if(state.syncStatus === "connected"){
+        badge.textContent = state.lang === "ar" ? "Firebase: متصل" : "Firebase: Connected";
+      }else if(state.syncStatus === "error"){
+        badge.textContent = state.lang === "ar" ? "Firebase: خطأ / راجع القواعد" : "Firebase: Error / Check rules";
+      }else{
+        badge.textContent = state.lang === "ar" ? "Firebase: جاري الاتصال" : "Firebase: Connecting";
+      }
+    }
+
+    function subscribeFirestore(){
+      updateSyncBadge();
+      onSnapshot(query(refs.itemsCol, orderBy("createdAt", "asc")), (snap) => {
+        state.syncStatus = "connected";
+        state.items = snap.docs.map(d => ({ id:d.id, ...d.data() }));
+        updateSyncBadge();
+        renderAll();
+      }, (error) => {
+        console.error(error);
+        state.syncStatus = "error";
+        updateSyncBadge();
+      });
+
+      onSnapshot(refs.settingsDoc, (docSnap) => {
+        if(docSnap.exists()){
+          state.settings = { ...state.settings, ...docSnap.data() };
+        }
+        updateSettingsFields();
+        renderAll();
+      }, (error) => {
+        console.error(error);
+        state.syncStatus = "error";
+        updateSyncBadge();
+      });
+    }
+
+    renderTypeOptions();
+    renderAgeOptions();
+    attachEvents();
+    setLanguage(state.lang);
+    updateLiveCalc();
+    updateSyncBadge();
+    subscribeFirestore();
+  </script>
+</body>
+</html>
